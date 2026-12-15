@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Host Dashboard — NetRelay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+
+    main {
+      flex: 1;
+      padding: 0 20px 40px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 700px) {
+      .dashboard { grid-template-columns: 1fr; }
+    }
+
+    /* Network ID hero display */
+    .network-hero {
+      background: var(--bg-panel);
+      border: 1px solid rgba(250,204,21,0.3);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .network-hero .label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--warn);
+      letter-spacing: 0.15em;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .network-hero .network-id {
+      color: var(--warn);
+      margin-bottom: 10px;
+    }
+
+    .network-hero .instructions {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .copy-btn {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      padding: 7px 18px;
+      border-color: rgba(250,204,21,0.4);
+      color: var(--warn);
+    }
+
+    .copy-btn:hover { background: rgba(250,204,21,0.08); }
+
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-box .stat-num {
+      font-family: var(--mono);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .stat-box .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Broadcast form */
+    .broadcast-panel {
+      margin-bottom: 20px;
+    }
+
+    .broadcast-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .broadcast-row input { flex: 1; }
+
+    /* Log / activity feed */
+    .log-panel .message-feed { max-height: 460px; }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container inner">
+      <a class="logo" href="/">
+        <span class="logo-dot waiting" id="status-dot"></span>
+        NetRelay
+      </a>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="status-text" class="mono" style="font-size:0.75rem;color:var(--text-muted);">Connecting…</span>
+        <span class="badge badge-host">HOST</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+
+      <!-- Page title -->
+      <div style="margin-bottom:24px;">
+        <h1>Host Dashboard</h1>
+        <p style="color:var(--text-muted);font-size:0.9rem;margin-top:4px;">
+          You are the network relay. All client messages pass through you.
+        </p>
+      </div>
+
+      <div class="dashboard">
+
+        <!-- LEFT COLUMN: Network info + Client list -->
+        <div>
+
+          <!-- Network ID Card -->
+          <div class="network-hero">
+            <div class="label">NETWORK ID</div>
+            <div class="network-id mono" id="network-id-display">----</div>
+            <div class="instructions">
+              Share this ID with others on the same Wi-Fi so they can join as clients.
+            </div>
+            <button class="btn-secondary copy-btn" onclick="copyNetworkId()">
+              📋 Copy ID
+            </button>
+          </div>
+
+          <!-- Stats -->
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="stat-num" id="client-count">0</div>
+              <div class="stat-label">Connected Clients</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="request-count">0</div>
+              <div class="stat-label">Requests Today</div>
+            </div>
+          </div>
+
+          <!-- Connected Clients List -->
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Connected Clients</h3>
+              <span class="mono" style="font-size:0.72rem;color:var(--accent);" id="live-count">0 online</span>
+            </div>
+            <div class="client-list" id="client-list">
+              <div class="empty-state">Waiting for clients to join…</div>
+            </div>
+          </div>
+
+          <!-- Broadcast form -->
+          <div class="panel broadcast-panel" style="margin-top:16px;">
+            <div class="panel-header">
+              <h3>Broadcast Message</h3>
+            </div>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">
+              Send a system announcement to all connected clients.
+            </p>
+            <div class="broadcast-row">
+              <input type="text" id="broadcast-input"
+                     placeholder="Type an announcement…" maxlength="200">
+              <button class="btn-warn btn-sm" onclick="sendBroadcast()">Send</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: Activity log -->
+        <div>
+          <div class="panel log-panel" style="height:100%;">
+            <div class="panel-header">
+              <h3>Activity Log</h3>
+              <button class="btn-secondary btn-sm" onclick="clearLog()">Clear</button>
+            </div>
+            <div class="message-feed" id="activity-log">
+              <div class="empty-state">Network activity will appear here…</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Error / status messages -->
+      <div id="error-box" style="display:none;margin-top:16px;"></div>
+
+    </div>
+  </main>
+
+  <script>
+    /*
+     * host.js (inline) — Host page WebSocket logic
+     *
+     * This script:
+     *   1. Reads the host's name from sessionStorage (set on the index page)
+     *   2. Connects to /ws/host
+     *   3. Sends a create_network message immediately
+     *   4. Handles all incoming messages from the server
+     *   5. Updates the UI accordingly
+     */
+
+    // ── State ────────────────────────────────────────────
+    let ws = null;
+    let networkId = null;
+    let totalRequests = 0;
+    let hostName = sessionStorage.getItem('host_name') || 'Host';
+
+    // ── WebSocket connection ─────────────────────────────
+    function connect() {
+      // Determine WebSocket URL — same host as the page, different protocol
+      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${wsProtocol}//${window.location.host}/ws/host`;
+
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        setStatus('connected');
+        log('system', `WebSocket connected to server`);
+
+        // First message: create the network
+        ws.send(JSON.stringify({
+          type: 'create_network',
+          name: hostName
+        }));
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        handleMessage(data);
+      };
+
+      ws.onerror = () => {
+        setStatus('error');
+        log('error', 'WebSocket error — check that the server is running');
+      };
+
+      ws.onclose = () => {
+        setStatus('disconnected');
+        log('warning', 'Connection closed. The network is now offline.');
+      };
+    }
+
+    // ── Message handler ──────────────────────────────────
+    function handleMessage(data) {
+      switch (data.type) {
+
+        case 'network_created':
+          // Server confirmed our network was created
+          networkId = data.network_id;
+          document.getElementById('network-id-display').textContent = networkId;
+          document.title = `Host [${networkId}] — NetRelay`;
+          log('system', `Network ${networkId} is live. Waiting for clients to join.`);
+          break;
+
+        case 'client_joined':
+          // A new client connected
+          document.getElementById('client-count').textContent = data.total_clients;
+          document.getElementById('live-count').textContent = `${data.total_clients} online`;
+          log('system', `${data.name} joined the network (${data.total_clients} total)`);
+          break;
+
+        case 'client_left':
+          // A client disconnected
+          document.getElementById('client-count').textContent = data.total_clients;
+          document.getElementById('live-count').textContent = `${data.total_clients} online`;
+          log('warning', `${data.name} left the network`);
+          break;
+
+        case 'client_list':
+          // Render the full client list
+          renderClientList(data.clients);
+          break;
+
+        case 'request_created':
+          // A send_request was initiated — log it
+          totalRequests++;
+          document.getElementById('request-count').textContent = totalRequests;
+          log('system',
+            `📨 Request ${data.request_id}: ${data.from_name} → ${data.to_name} | ` +
+            `"${data.preview}${data.preview.length >= 60 ? '…' : ''}"`
+          );
+          break;
+
+        case 'request_resolved':
+          // Request was approved or rejected
+          const icon = data.approved ? '✅' : '❌';
+          const verb = data.approved ? 'approved' : 'rejected';
+          log(data.approved ? 'system' : 'warning',
+            `${icon} ${data.to_name} ${verb} message request from ${data.from_name}`
+          );
+          break;
+
+        case 'announcement':
+          // Echo the broadcast back so the host can see it was sent
+          log('system', `📢 Broadcast sent: ${data.text}`);
+          break;
+
+        case 'error':
+          log('error', `Error: ${data.message}`);
+          break;
+      }
+    }
+
+    // ── UI helpers ───────────────────────────────────────
+
+    function renderClientList(clients) {
+      const container = document.getElementById('client-list');
+
+      if (clients.length === 0) {
+        container.innerHTML = `<div class="empty-state">Waiting for clients to join…</div>`;
+        return;
+      }
+
+      container.innerHTML = clients.map(c => `
+        <div class="client-item">
+          <span class="dot"></span>
+          <span class="client-name">${escHtml(c.name)}</span>
+          <span class="client-role mono">${c.client_id}</span>
+        </div>
+      `).join('');
+    }
+
+    function log(type, text) {
+      const feed = document.getElementById('activity-log');
+
+      // Remove empty state placeholder
+      const empty = feed.querySelector('.empty-state');
+      if (empty) empty.remove();
+
+      // Build timestamp
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      const cssClass = {
+        'system':  'msg-system',
+        'warning': 'msg-warning',
+        'error':   'msg-error',
+      }[type] || 'msg-system';
+
+      const item = document.createElement('div');
+      item.className = `msg-item ${cssClass}`;
+      item.innerHTML = `
+        <span class="msg-label">${time}</span>
+        <span class="msg-text">${escHtml(text)}</span>
+      `;
+
+      feed.appendChild(item);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function clearLog() {
+      document.getElementById('activity-log').innerHTML =
+        `<div class="empty-state">Log cleared.</div>`;
+    }
+
+    function setStatus(state) {
+      const dot  = document.getElementById('status-dot');
+      const text = document.getElementById('status-text');
+
+      dot.className = 'logo-dot';
+      if (state === 'connected') {
+        text.textContent = 'Live';
+        text.style.color = 'var(--accent)';
+        // dot stays green (default)
+      } else if (state === 'disconnected') {
+        dot.className = 'logo-dot offline';
+        text.textContent = 'Offline';
+        text.style.color = 'var(--danger)';
+      } else if (state === 'error') {
+        dot.className = 'logo-dot offline';
+        text.textContent = 'Error';
+        text.style.color = 'var(--danger)';
+      } else {
+        dot.className = 'logo-dot waiting';
+        text.textContent = 'Connecting…';
+        text.style.color = 'var(--warn)';
+      }
+    }
+
+    function sendBroadcast() {
+      const input = document.getElementById('broadcast-input');
+      const text = input.value.trim();
+      if (!text || !ws) return;
+
+      ws.send(JSON.stringify({ type: 'broadcast', text }));
+      input.value = '';
+    }
+
+    function copyNetworkId() {
+      if (!networkId) return;
+      navigator.clipboard.writeText(networkId).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        const original = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => btn.textContent = original, 2000);
+      });
+    }
+
+    function escHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    // Enter key to send broadcast
+    document.getElementById('broadcast-input').addEventListener('keypress', e => {
+      if (e.key === 'Enter') sendBroadcast();
+    });
+
+    // Guard: redirect to home if no name was set
+    if (!sessionStorage.getItem('host_name')) {
+      window.location.href = '/';
+    } else {
+      connect();
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Dashboard — NetRelay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+
+    main {
+      flex: 1;
+      padding: 0 20px 40px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 680px) {
+      .dashboard { grid-template-columns: 1fr; }
+    }
+
+    /* Identity card */
+    .identity-card {
+      background: var(--bg-panel);
+      border: 1px solid rgba(74,222,128,0.25);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .identity-card .your-name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .identity-card .meta {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Incoming request section */
+    #request-section {
+      display: none;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--warn);
+      margin-bottom: 10px;
+    }
+
+    /* Send message form */
+    .send-panel .form-group { margin-bottom: 12px; }
+
+    .char-counter {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    /* Message feed — full width */
+    .feed-panel .message-feed { max-height: 500px; }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container inner">
+      <a class="logo" href="/">
+        <span class="logo-dot waiting" id="status-dot"></span>
+        NetRelay
+      </a>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="status-text" class="mono" style="font-size:0.75rem;color:var(--text-muted);">Connecting…</span>
+        <span class="badge badge-client">CLIENT</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+
+      <div style="margin-bottom:24px;">
+        <h1>Client Dashboard</h1>
+        <p style="color:var(--text-muted);font-size:0.9rem;margin-top:4px;">
+          All messages you send are routed through the host for approval.
+        </p>
+      </div>
+
+      <div class="dashboard">
+
+        <!-- LEFT COLUMN: identity + clients + send form -->
+        <div>
+
+          <!-- Your identity -->
+          <div class="identity-card">
+            <div class="your-name" id="my-name">—</div>
+            <div class="meta">
+              Network: <span id="my-network">—</span>
+            </div>
+            <div class="meta" style="margin-top:2px;">
+              ID: <span id="my-id">—</span>
+            </div>
+          </div>
+
+          <!-- INCOMING REQUEST (shown when someone sends you a request) -->
+          <div id="request-section">
+            <div class="section-title">⚠ INCOMING REQUEST</div>
+            <div class="request-card" id="request-card">
+              <div>
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:4px;">
+                  Message request from:
+                </div>
+                <div class="requester-name" id="req-from-name">—</div>
+              </div>
+              <div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;">
+                  Message preview:
+                </div>
+                <div class="message-preview" id="req-preview">—</div>
+              </div>
+              <div class="actions">
+                <button class="btn-primary btn-sm" onclick="respondToRequest(true)">
+                  ✓ Accept
+                </button>
+                <button class="btn-danger btn-sm" onclick="respondToRequest(false)">
+                  ✗ Reject
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Connected clients list -->
+          <div class="panel" style="margin-bottom:16px;">
+            <div class="panel-header">
+              <h3>People Online</h3>
+              <span class="mono" style="font-size:0.72rem;color:var(--accent);" id="peer-count">0</span>
+            </div>
+            <div class="client-list" id="client-list">
+              <div class="empty-state">No one else is online yet.</div>
+            </div>
+          </div>
+
+          <!-- Send message form -->
+          <div class="panel send-panel">
+            <div class="panel-header">
+              <h3>Send a Message</h3>
+            </div>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:14px;">
+              Select a recipient and write your message. The host will relay your request for approval.
+            </p>
+
+            <div class="form-group">
+              <label>Send To</label>
+              <select id="recipient-select">
+                <option value="">— Select a person —</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Message</label>
+              <textarea id="message-input" placeholder="Type your message…"
+                        maxlength="500" rows="3"
+                        oninput="updateCharCount()"></textarea>
+              <div class="char-counter"><span id="char-count">0</span>/500</div>
+            </div>
+
+            <button class="btn-primary" id="send-btn" onclick="sendMessage()" disabled>
+              Send via Host →
+            </button>
+
+            <div id="send-status" style="display:none;margin-top:12px;"></div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: message feed -->
+        <div>
+          <div class="panel feed-panel" style="height:100%;">
+            <div class="panel-header">
+              <h3>Messages & Events</h3>
+              <button class="btn-secondary btn-sm" onclick="clearFeed()">Clear</button>
+            </div>
+            <div class="message-feed" id="message-feed">
+              <div class="empty-state">Messages will appear here once you join the network…</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    /*
+     * client.js (inline) — Client page WebSocket logic
+     *
+     * This script:
+     *   1. Reads name + network_id from sessionStorage
+     *   2. Connects to /ws/client
+     *   3. Sends a join_network message immediately
+     *   4. Renders incoming client_list updates
+     *   5. Handles send_request and respond_to_request flows
+     *   6. Shows all messages in the message feed
+     */
+
+    // ── State ────────────────────────────────────────────
+    let ws = null;
+    let myClientId = null;
+    let myName = sessionStorage.getItem('client_name') || '';
+    let networkId = sessionStorage.getItem('network_id') || '';
+    let currentRequestId = null;  // ID of the pending request we need to respond to
+
+    // ── WebSocket connection ─────────────────────────────
+    function connect() {
+      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${wsProtocol}//${window.location.host}/ws/client`;
+
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        // Immediately send join message — first message the server expects
+        ws.send(JSON.stringify({
+          type: 'join_network',
+          name: myName,
+          network_id: networkId
+        }));
+        log('system', `Connecting to network ${networkId}…`);
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        handleMessage(data);
+      };
+
+      ws.onerror = () => {
+        setStatus('error');
+        log('error', 'WebSocket error. Make sure the server is running.');
+      };
+
+      ws.onclose = () => {
+        setStatus('disconnected');
+        log('warning', 'Disconnected from network. Refresh the page to reconnect.');
+        document.getElementById('send-btn').disabled = true;
+      };
+    }
+
+    // ── Message handler ──────────────────────────────────
+    function handleMessage(data) {
+      switch (data.type) {
+
+        case 'joined':
+          // Server confirmed we're in the network
+          myClientId = data.client_id;
+          setStatus('connected');
+
+          document.getElementById('my-name').textContent = data.name;
+          document.getElementById('my-network').textContent = data.network_id;
+          document.getElementById('my-id').textContent = data.client_id;
+          document.title = `${data.name} — NetRelay`;
+          document.getElementById('send-btn').disabled = false;
+
+          log('system', `Joined network ${data.network_id} as "${data.name}"`);
+          break;
+
+        case 'client_list':
+          // Full list of who's online — update UI
+          renderClientList(data.clients);
+          renderRecipientDropdown(data.clients);
+          break;
+
+        case 'comm_request':
+          /*
+           * Someone wants to send us a message.
+           * Show the request card with their name and a message preview.
+           * The user clicks Accept or Reject.
+           * We store the request_id so we can reference it when responding.
+           */
+          currentRequestId = data.request_id;
+          document.getElementById('req-from-name').textContent = data.from_name;
+          document.getElementById('req-preview').textContent = data.preview;
+          document.getElementById('request-section').style.display = 'block';
+          log('warning', `📨 ${data.from_name} wants to send you a message`);
+          break;
+
+        case 'message_received':
+          // We accepted a request — this is the actual message
+          document.getElementById('request-section').style.display = 'none';
+          currentRequestId = null;
+          log('incoming', `From ${data.from_name}`, data.text);
+          break;
+
+        case 'request_sent':
+          // Server acknowledged our send_request
+          showSendStatus('info', data.message);
+          break;
+
+        case 'comm_approved':
+          // Our request was approved and message delivered
+          showSendStatus('success', `✓ ${data.message}`);
+          log('outgoing', 'Your message was delivered (approved by recipient)');
+          break;
+
+        case 'comm_rejected':
+          // Our request was rejected
+          showSendStatus('warning', `✗ ${data.message}`);
+          log('warning', `Your message request was declined`);
+          break;
+
+        case 'announcement':
+          // Host sent a system broadcast
+          log('system', `📢 ${data.text}`);
+          break;
+
+        case 'error':
+          log('error', `Error: ${data.message}`);
+
+          // If join failed (name taken, network not found), redirect home
+          if (!myClientId) {
+            setTimeout(() => {
+              alert(`Could not join: ${data.message}`);
+              window.location.href = '/';
+            }, 500);
+          }
+          break;
+      }
+    }
+
+    // ── Send message flow ────────────────────────────────
+
+    function sendMessage() {
+      const toClientId = document.getElementById('recipient-select').value;
+      const message = document.getElementById('message-input').value.trim();
+
+      if (!toClientId) {
+        alert('Please select a recipient.');
+        return;
+      }
+      if (!message) {
+        alert('Message cannot be empty.');
+        return;
+      }
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        alert('Not connected to the network.');
+        return;
+      }
+
+      ws.send(JSON.stringify({
+        type: 'send_request',
+        to_client_id: toClientId,
+        message: message
+      }));
+
+      // Clear the form
+      document.getElementById('message-input').value = '';
+      document.getElementById('char-count').textContent = '0';
+
+      log('outgoing', `Your message request was sent to the host for relay`, `"${message}"`);
+    }
+
+    function respondToRequest(approved) {
+      if (!currentRequestId || !ws) return;
+
+      ws.send(JSON.stringify({
+        type: 'respond_to_request',
+        request_id: currentRequestId,
+        approved: approved
+      }));
+
+      const action = approved ? 'accepted' : 'rejected';
+      log('system', `You ${action} the message request`);
+
+      document.getElementById('request-section').style.display = 'none';
+      currentRequestId = null;
+    }
+
+    // ── UI helpers ───────────────────────────────────────
+
+    function renderClientList(clients) {
+      const container = document.getElementById('client-list');
+      const others = clients.filter(c => c.client_id !== myClientId);
+
+      document.getElementById('peer-count').textContent = others.length;
+
+      if (others.length === 0) {
+        container.innerHTML = `<div class="empty-state">No one else is online yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = others.map(c => `
+        <div class="client-item">
+          <span class="dot"></span>
+          <span class="client-name">${escHtml(c.name)}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderRecipientDropdown(clients) {
+      const sel = document.getElementById('recipient-select');
+      const current = sel.value;  // preserve selection if still valid
+
+      const others = clients.filter(c => c.client_id !== myClientId);
+
+      sel.innerHTML = `<option value="">— Select a person —</option>`;
+      others.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.client_id;
+        opt.textContent = c.name;
+        if (c.client_id === current) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function log(type, label, detail = '') {
+      const feed = document.getElementById('message-feed');
+
+      const empty = feed.querySelector('.empty-state');
+      if (empty) empty.remove();
+
+      const time = new Date().toLocaleTimeString([], {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+
+      const cssClass = {
+        'system':   'msg-system',
+        'incoming': 'msg-incoming',
+        'outgoing': 'msg-outgoing',
+        'warning':  'msg-warning',
+        'error':    'msg-error',
+      }[type] || 'msg-system';
+
+      const item = document.createElement('div');
+      item.className = `msg-item ${cssClass}`;
+      item.innerHTML = `
+        <span class="msg-label">${time} · ${escHtml(label)}</span>
+        ${detail ? `<span class="msg-text">${escHtml(detail)}</span>` : ''}
+      `;
+
+      feed.appendChild(item);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function clearFeed() {
+      document.getElementById('message-feed').innerHTML =
+        `<div class="empty-state">Feed cleared.</div>`;
+    }
+
+    function showSendStatus(type, text) {
+      const box = document.getElementById('send-status');
+      const cls = { success: 'success', warning: 'warning', info: '' }[type] || '';
+      box.className = `info-box ${cls}`;
+      box.textContent = text;
+      box.style.display = 'block';
+      setTimeout(() => { box.style.display = 'none'; }, 6000);
+    }
+
+    function setStatus(state) {
+      const dot  = document.getElementById('status-dot');
+      const text = document.getElementById('status-text');
+
+      dot.className = 'logo-dot';
+      if (state === 'connected') {
+        text.textContent = 'Connected';
+        text.style.color = 'var(--accent)';
+      } else if (state === 'disconnected') {
+        dot.className = 'logo-dot offline';
+        text.textContent = 'Disconnected';
+        text.style.color = 'var(--danger)';
+      } else if (state === 'error') {
+        dot.className = 'logo-dot offline';
+        text.textContent = 'Error';
+        text.style.color = 'var(--danger)';
+      } else {
+        dot.className = 'logo-dot waiting';
+        text.textContent = 'Connecting…';
+        text.style.color = 'var(--warn)';
+      }
+    }
+
+    function updateCharCount() {
+      const len = document.getElementById('message-input').value.length;
+      document.getElementById('char-count').textContent = len;
+    }
+
+    function escHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = String(str);
+      return d.innerHTML;
+    }
+
+    // ── Init ─────────────────────────────────────────────
+    if (!myName || !networkId) {
+      window.location.href = '/';
+    } else {
+      connect();
+    }
+
+    // Enter key sends message
+    document.getElementById('message-input').addEventListener('keypress', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetRelay — LAN Communication System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .hero .tagline {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: 2.4rem;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .hero .subtitle {
+      color: var(--text-muted);
+      max-width: 440px;
+      margin: 0 auto;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      max-width: 740px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 580px) {
+      .cards { grid-template-columns: 1fr; }
+    }
+
+    .action-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      transition: border-color 0.2s;
+    }
+
+    .action-card:hover { border-color: var(--text-muted); }
+    .action-card.host-card:hover { border-color: rgba(250,204,21,0.5); }
+    .action-card.client-card:hover { border-color: rgba(74,222,128,0.5); }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+    }
+
+    .host-card .card-icon { background: rgba(250,204,21,0.1); border: 1px solid rgba(250,204,21,0.25); }
+    .client-card .card-icon { background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.25); }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .action-card .form-group { gap: 8px; }
+
+    /* Available networks section */
+    .discover-section {
+      max-width: 740px;
+      margin: 24px auto 0;
+      width: 100%;
+    }
+
+    .networks-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 36px;
+      align-items: center;
+    }
+
+    .net-pill {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      padding: 5px 14px;
+      border-radius: 20px;
+      background: rgba(74,222,128,0.1);
+      border: 1px solid rgba(74,222,128,0.3);
+      color: var(--accent);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-weight: 600;
+    }
+
+    .net-pill:hover {
+      background: rgba(74,222,128,0.2);
+      box-shadow: 0 0 8px rgba(74,222,128,0.2);
+    }
+
+    .concepts {
+      max-width: 740px;
+      margin: 36px auto 0;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 580px) {
+      .concepts { grid-template-columns: 1fr; }
+    }
+
+    .concept-item {
+      padding: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .concept-label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .concept-text {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .refresh-btn {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container inner">
+      <a class="logo" href="/">
+        <span class="logo-dot"></span>
+        NetRelay
+      </a>
+      <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">Computer Networks Lab</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+
+      <div class="hero">
+        <div class="tagline">HOST-BASED CLIENT COMMUNICATION</div>
+        <h1>Connect. Relay. Communicate.</h1>
+        <p class="subtitle">
+          A LAN messaging system where all communication flows through a central host.
+          One laptop creates the network — others join using the Network ID.
+        </p>
+      </div>
+
+      <div class="cards">
+
+        <!-- HOST CARD -->
+        <div class="action-card host-card">
+          <div>
+            <div class="card-icon">🖥️</div>
+          </div>
+          <div>
+            <div class="card-title" style="color:var(--warn);">Create Network</div>
+            <div class="card-desc">
+              Become the host. You'll receive a Network ID to share with others on the same Wi-Fi.
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Your Name (displayed as "Host")</label>
+            <input type="text" id="host-name" placeholder="e.g. Alice" maxlength="20">
+          </div>
+          <button class="btn-warn" onclick="createNetwork()">
+            Create Network →
+          </button>
+        </div>
+
+        <!-- CLIENT CARD -->
+        <div class="action-card client-card">
+          <div>
+            <div class="card-icon">💻</div>
+          </div>
+          <div>
+            <div class="card-title" style="color:var(--accent);">Join Network</div>
+            <div class="card-desc">
+              Enter the Network ID shared by the host to join their network as a client.
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="form-group">
+              <label>Your Name</label>
+              <input type="text" id="client-name" placeholder="e.g. Bob" maxlength="20">
+            </div>
+            <div class="form-group">
+              <label>Network ID</label>
+              <input type="text" id="network-id-input" placeholder="e.g. A3F7" maxlength="4"
+                     style="font-family:var(--mono);font-size:1rem;letter-spacing:0.1em;text-transform:uppercase;">
+            </div>
+          </div>
+          <button class="btn-primary" onclick="joinNetwork()">
+            Join Network →
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Active Networks Discovery -->
+      <div class="discover-section">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+          <h3>Active Networks on LAN</h3>
+          <button class="btn-secondary refresh-btn" onclick="loadNetworks()">↻ Refresh</button>
+        </div>
+        <div class="networks-row" id="networks-list">
+          <span class="empty-state" style="padding:0;font-size:0.82rem;">
+            No active networks found. Create one to get started.
+          </span>
+        </div>
+      </div>
+
+      <!-- Networking Concepts -->
+      <div class="concepts">
+        <div class="concept-item">
+          <div class="concept-label">Star Topology</div>
+          <div class="concept-text">All traffic routes through one central host node — no direct peer-to-peer links.</div>
+        </div>
+        <div class="concept-item">
+          <div class="concept-label">WebSocket Protocol</div>
+          <div class="concept-text">Persistent TCP connections enable real-time, bidirectional message push.</div>
+        </div>
+        <div class="concept-item">
+          <div class="concept-label">Message Relay</div>
+          <div class="concept-text">The host acts as a broker, mediating every message with approval gating.</div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // ── Network discovery ────────────────────────────────
+    async function loadNetworks() {
+      try {
+        const res = await fetch('/api/networks');
+        const data = await res.json();
+        const container = document.getElementById('networks-list');
+
+        if (data.networks.length === 0) {
+          container.innerHTML = `<span class="empty-state" style="padding:0;font-size:0.82rem;">No active networks found. Create one to get started.</span>`;
+        } else {
+          container.innerHTML = data.networks
+            .map(id => `<span class="net-pill" onclick="selectNetwork('${id}')">${id}</span>`)
+            .join('');
+        }
+      } catch (e) {
+        console.error('Could not load networks:', e);
+      }
+    }
+
+    function selectNetwork(id) {
+      // Auto-fill the Network ID input when a pill is clicked
+      document.getElementById('network-id-input').value = id;
+      document.getElementById('client-name').focus();
+    }
+
+    // ── Navigation helpers ───────────────────────────────
+    function createNetwork() {
+      const name = document.getElementById('host-name').value.trim();
+      if (!name) {
+        alert('Please enter your name before creating a network.');
+        document.getElementById('host-name').focus();
+        return;
+      }
+      // Store name for the host page to use
+      sessionStorage.setItem('host_name', name);
+      window.location.href = '/host';
+    }
+
+    function joinNetwork() {
+      const name = document.getElementById('client-name').value.trim();
+      const netId = document.getElementById('network-id-input').value.trim().toUpperCase();
+
+      if (!name) {
+        alert('Please enter your name.');
+        document.getElementById('client-name').focus();
+        return;
+      }
+      if (netId.length !== 4) {
+        alert('Network ID must be 4 characters long.');
+        document.getElementById('network-id-input').focus();
+        return;
+      }
+
+      // Store for the client page to use
+      sessionStorage.setItem('client_name', name);
+      sessionStorage.setItem('network_id', netId);
+      window.location.href = '/client';
+    }
+
+    // Allow Enter key to submit forms
+    document.getElementById('host-name').addEventListener('keypress', e => {
+      if (e.key === 'Enter') createNetwork();
+    });
+    document.getElementById('network-id-input').addEventListener('keypress', e => {
+      if (e.key === 'Enter') joinNetwork();
+    });
+    document.getElementById('client-name').addEventListener('keypress', e => {
+      if (e.key === 'Enter') joinNetwork();
+    });
+
+    // Auto-uppercase the network ID as the user types
+    document.getElementById('network-id-input').addEventListener('input', function() {
+      this.value = this.value.toUpperCase();
+    });
+
+    // Load active networks on page load
+    loadNetworks();
+    // Auto-refresh every 5 seconds
+    setInterval(loadNetworks, 5000);
+  </script>
+
+</body>
+</html>
